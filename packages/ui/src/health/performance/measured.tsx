@@ -640,7 +640,8 @@ function StatementRunRows({ adapter, run }: { adapter: PerformanceViewAdapter; r
   const rows = data?.statements?.rows ?? [];
   const total = data?.statements?.total ?? 0;
   const pending = Boolean(error) || (!data && isLoading);
-  if (!pending && rows.length === 0) return null;
+  // A window whose statements joined no function keeps its line and its
+  // "On no single function" split, with no list.
   const scale = Math.max(0, ...rows.map((r) => r.share ?? 0));
   const caption = statementsCaption(run, rows.length, total);
   return (
@@ -653,6 +654,8 @@ function StatementRunRows({ adapter, run }: { adapter: PerformanceViewAdapter; r
       <WindowClaim claim={run.window.claim} className="mb-1.5 mt-0.5" />
       {pending ? (
         <RowsPending loading={isLoading} what="the functions that issued these statements" />
+      ) : rows.length === 0 ? (
+        caption ? <p className="text-xs text-[var(--color-text-tertiary)]">{caption}</p> : null
       ) : (
         <>
           <ul

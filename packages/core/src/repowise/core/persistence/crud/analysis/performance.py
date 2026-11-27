@@ -1278,8 +1278,9 @@ async def measured_costs(
       by statement time: a row's ``share`` is of the window's stored
       statement time and its ``statements`` holds calls, total and mean ms.
       Only a statement the join put on exactly one function counts toward
-      it; each run counts the rest by label in ``unattributed``. Listed only
-      when a run names a function. No rule reads a statement's cost into a
+      it; each run counts the rest by label in ``unattributed``. A run whose
+      statements joined no function is listed with no rows (not with
+      *symbol_ids*), so its ``unattributed`` still shows. No rule reads a statement's cost into a
       next step yet, so these rows never lead or mint a hotspot; their
       ``verify`` is the next production window, never a benchmark (a local
       benchmark does not measure a production statement).
@@ -1320,7 +1321,9 @@ async def measured_costs(
         for found in await statement_costs(session, repository_id)
         if run_id in (None, found.run.id)
     ]
-    statements = [found for found in statements if found.rows]
+    # A window whose statements joined no function still lists its run, so
+    # where its time went (``unattributed``) shows; a hotspot's rows do not.
+    statements = [found for found in statements if found.rows or symbol_ids is None]
     benchmarks = await _benchmark_group(session, repository_id, limit, now, run_id)
     groups: dict[str, list[tuple[Any, list[Any]]]] = {"measured": [], "measured_in_tests": []}
     for run, rows in ranked:
