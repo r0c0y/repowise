@@ -258,15 +258,18 @@ def _scans_in_linear_time(page: Callable[[int], bytes], n: int, factor: int = 4)
 @pytest.mark.parametrize(
     ("page", "n"),
     [
-        pytest.param(lambda n: b'<a "' * n, 8_000, id="unclosed-quote"),
-        pytest.param(lambda n: b"<b " * n + b"{{{", 11_000, id="unbalanced-brace"),
+        pytest.param(lambda n: b'<a "' * n, 32_000, id="unclosed-quote"),
+        pytest.param(lambda n: b"<b " * n + b"{{{", 32_000, id="unbalanced-brace"),
     ],
 )
 def test_one_start_tag_page_scans_in_linear_time(page: Callable[[int], bytes], n: int) -> None:
     # The whole page is one start tag, so the regex engine's backtrack stack holds
-    # a frame per byte (about 140 bytes each) and outgrows the CPU cache between
-    # sizes. Over a 16x input that 2-3x step stays far below quadratic growth.
-    _scans_in_linear_time(page, n, factor=16)
+    # a frame per byte (about 140 bytes each). At 32k units that stack is already
+    # several MB, past the CPU cache on both sides of the comparison, so the
+    # cache step no longer lands between the two sizes and the default 4x factor
+    # (bound 8x) measures the scan itself. A small side that took about 1 ms
+    # with a 16x factor put a 2-3x cache step under a 64x bound and flaked.
+    _scans_in_linear_time(page, n)
 
 
 @pytest.mark.parametrize(
